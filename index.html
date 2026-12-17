@@ -1028,7 +1028,12 @@ async function poll(){
     const t0=performance.now();
     const r=await api('/me/player/currently-playing?additional_types=track,episode');
     if(r.status===401){ store.del('ns.expires'); }
-    else if(r.status===204){ if(lfm) showLfm(); else idle(); status(''); }
+    else if(r.status===204){
+      if(lfm) showLfm(); else idle();
+      // nothing playing as far as Spotify can tell: say which account the page is listening to
+      if(!S.who){ S.who='…'; api('/me').then(x=>x.ok?x.json():null).then(j=>{ S.who=j?(j.display_name||j.id):'unknown'; }).catch(()=>{ S.who=''; }); }
+      status(S.who && S.who!=='…' && !S.trackId ? `Spotify reports nothing playing on the account “${S.who}”. Start a song on that account.` : '');
+    }
     else if(!r.ok){
       let m=''; try{ m=(await r.json()).error?.message||''; }catch(_){}
       status(r.status===403 ? 'Spotify refused access. In the Developer Dashboard, add your Spotify email under User Management.' : r.status===429 ? '' : 'Spotify error '+r.status+'. '+m);
